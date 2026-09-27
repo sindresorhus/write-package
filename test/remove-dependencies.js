@@ -260,3 +260,27 @@ test('sync - invalid package.json should throw', t => {
 		{name: 'JSONError'},
 	);
 });
+
+test('async - a package.json with no dependencies key', async t => {
+	const temporary = temporaryDirectory();
+	await writePackage(temporary, {name: 'x'});
+
+	// Removing a dependency that cannot be there is a no-op, not a crash.
+	await removePackageDependencies(temporary, ['foo']);
+	const packageJson = await readPackage({cwd: temporary, normalize: false});
+	t.deepEqual(packageJson, {name: 'x'});
+
+	await removePackageDependencies(temporary, {devDependencies: ['foo']});
+	t.deepEqual(await readPackage({cwd: temporary, normalize: false}), {name: 'x'});
+});
+
+test('sync - a package.json with no dependencies key', t => {
+	const temporary = temporaryDirectory();
+	writePackageSync(temporary, {name: 'x'});
+
+	removePackageDependenciesSync(temporary, ['foo']);
+	t.deepEqual(readPackageSync({cwd: temporary, normalize: false}), {name: 'x'});
+
+	removePackageDependenciesSync(temporary, {devDependencies: ['foo']});
+	t.deepEqual(readPackageSync({cwd: temporary, normalize: false}), {name: 'x'});
+});

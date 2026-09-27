@@ -42,12 +42,14 @@ export async function removePackageDependencies(filePath, dependencies, options)
 
 	if (Array.isArray(dependencies)) {
 		for (const dependency of dependencies) {
-			delete package_.dependencies[dependency];
+			// A `package.json` with no `dependencies` key at all is ordinary, so removing a
+			// dependency that cannot be there is a no-op rather than a crash.
+			delete package_.dependencies?.[dependency];
 		}
 	} else {
 		for (const [dependencyKey, _dependencies] of Object.entries(dependencies)) {
 			for (const dependency of _dependencies) {
-				delete package_[dependencyKey][dependency];
+				delete package_[dependencyKey]?.[dependency];
 			}
 		}
 	}
@@ -77,12 +79,14 @@ export function removePackageDependenciesSync(filePath, dependencies, options) {
 
 	if (Array.isArray(dependencies)) {
 		for (const dependency of dependencies) {
-			delete package_.dependencies[dependency];
+			// A `package.json` with no `dependencies` key at all is ordinary, so removing a
+			// dependency that cannot be there is a no-op rather than a crash.
+			delete package_.dependencies?.[dependency];
 		}
 	} else {
 		for (const [dependencyKey, _dependencies] of Object.entries(dependencies)) {
 			for (const dependency of _dependencies) {
-				delete package_[dependencyKey][dependency];
+				delete package_[dependencyKey]?.[dependency];
 			}
 		}
 	}
