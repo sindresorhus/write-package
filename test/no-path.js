@@ -102,6 +102,21 @@ test('async - addPackageDependencies', verifyPackage, {
 	},
 });
 
+test('async - addPackageDependencies with a single dependency type', verifyPackage, {
+	fixture: writeFixture,
+	async assertions({t, testedModule: {addPackageDependencies}, getPackageJson}) {
+		// The one argument form with several types takes the spread branch, which is why the
+		// test above passed. A single type took the other branch, where the arguments were
+		// never shifted, so the dependency object was written as the package content.
+		await addPackageDependencies({baz: '1.0.0'});
+		const packageJson = await getPackageJson();
+
+		t.true(packageJson.foo);
+		t.deepEqual(Object.keys(packageJson.dependencies), ['bar', 'baz', 'foo']);
+		t.deepEqual(Object.keys(packageJson.devDependencies), ['bar', 'foo']);
+	},
+});
+
 test('async - removePackageDependencies', verifyPackage, {
 	fixture: writeFixture,
 	async assertions({t, testedModule: {removePackageDependencies}, getPackageJson}) {

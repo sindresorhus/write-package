@@ -5,13 +5,21 @@ import {updatePackage, updatePackageSync} from './update-package.js';
 import {sanitize, normalize, hasMultipleDependencyTypes} from './util.js';
 
 export async function addPackageDependencies(filePath, dependencies, options) {
-	return hasMultipleDependencyTypes(typeof filePath === 'string' ? dependencies : filePath)
+	// The documented one argument form is `addPackageDependencies(dependencies)`, so the
+	// arguments are shifted the same way `removePackageDependencies` shifts them. Without
+	// this the dependency object was taken for the package data and written to the current
+	// directory, replacing whatever was there.
+	({filePath, data: dependencies, options} = sanitize(filePath, dependencies, options, {sanitizeData: false}));
+
+	return hasMultipleDependencyTypes(dependencies)
 		? updatePackage(filePath, {...dependencies}, options)
 		: updatePackage(filePath, {dependencies}, options);
 }
 
 export function addPackageDependenciesSync(filePath, dependencies, options) {
-	return hasMultipleDependencyTypes(typeof filePath === 'string' ? dependencies : filePath)
+	({filePath, data: dependencies, options} = sanitize(filePath, dependencies, options, {sanitizeData: false}));
+
+	return hasMultipleDependencyTypes(dependencies)
 		? updatePackageSync(filePath, {...dependencies}, options)
 		: updatePackageSync(filePath, {dependencies}, options);
 }
