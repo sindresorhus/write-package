@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs, {promises as fsPromises} from 'node:fs';
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {temporaryDirectory} from 'tempy';
 import {readPackage, readPackageSync} from 'read-pkg';
 import {
@@ -20,7 +21,7 @@ const emptyPropertyFixture = {
 
 const missingEndingBraceFixture = '{"name": "foo", "dependencies": {"bar": "1.0.0"}';
 
-test('async', async t => {
+test('async', async () => {
 	const temporary = temporaryDirectory();
 
 	await writePackage(temporary, {name: 'foo', version: '1.0.0'});
@@ -28,26 +29,26 @@ test('async', async t => {
 
 	const packageJson = await readPackage({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		version: '2.0.0',
 		license: 'MIT',
 	});
 });
 
-test('async - create package.json if one does not exist', async t => {
+test('async - create package.json if one does not exist', async () => {
 	const temporary = temporaryDirectory();
 
 	await updatePackage(temporary, {name: 'foo', version: '1.0.0'});
 	const packageJson = await readPackage({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		version: '1.0.0',
 	});
 });
 
-test('async - merge dependencies', async t => {
+test('async - merge dependencies', async () => {
 	const temporary = temporaryDirectory();
 
 	await updatePackage(temporary, {
@@ -70,7 +71,7 @@ test('async - merge dependencies', async t => {
 
 	const packageJson = await readPackage({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		dependencies: {
 			foo: '2.0.0',
@@ -83,63 +84,63 @@ test('async - merge dependencies', async t => {
 	});
 });
 
-test('async - removes empty dependency properties by default', async t => {
+test('async - removes empty dependency properties by default', async () => {
 	const temporary = temporaryDirectory();
 
 	await updatePackage(temporary, emptyPropertyFixture);
 	const packageJson = await readPackage({cwd: temporary, normalize: false});
 
-	t.true(packageJson.foo);
-	t.falsy(packageJson.dependencies);
-	t.falsy(packageJson.devDependencies);
-	t.falsy(packageJson.optionalDependencies);
-	t.falsy(packageJson.peerDependencies);
+	assert.ok(packageJson.foo);
+	assert.ok(!packageJson.dependencies);
+	assert.ok(!packageJson.devDependencies);
+	assert.ok(!packageJson.optionalDependencies);
+	assert.ok(!packageJson.peerDependencies);
 });
 
-test('async - allow not removing empty dependency properties', async t => {
+test('async - allow not removing empty dependency properties', async () => {
 	const temporary = temporaryDirectory();
 
 	await updatePackage(temporary, emptyPropertyFixture, {normalize: false});
 	const packageJson = await readPackage({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, emptyPropertyFixture);
+	assert.deepStrictEqual(packageJson, emptyPropertyFixture);
 });
 
-test('async - detect tab indent', async t => {
+test('async - detect tab indent', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 
 	await writePackage(temporary, {foo: true, bar: true}, {indent: '\t'});
 	await updatePackage(temporary, {foo: false, foobar: true});
 
-	t.is(
+	assert.equal(
 		await fsPromises.readFile(temporary, 'utf8'),
 		'{\n\t"foo": false,\n\t"bar": true,\n\t"foobar": true\n}\n',
 	);
 });
 
-test('async - detect 2 spaces indent', async t => {
+test('async - detect 2 spaces indent', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 
 	await writePackage(temporary, {foo: true, bar: true}, {indent: 2});
 	await updatePackage(temporary, {foo: false, foobar: true});
 
-	t.is(
+	assert.equal(
 		await fsPromises.readFile(temporary, 'utf8'),
 		'{\n  "foo": false,\n  "bar": true,\n  "foobar": true\n}\n',
 	);
 });
 
-test('async - invalid package.json should throw', async t => {
+test('async - invalid package.json should throw', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	await fsPromises.writeFile(temporary, missingEndingBraceFixture);
 
-	await t.throwsAsync(
+	await assert.rejects(
 		updatePackage(temporary, {version: '1.0.0'}),
 		{name: 'JSONError'},
 	);
 });
 
-test('sync', t => {
+test('sync', () => {
 	const temporary = temporaryDirectory();
 
 	writePackageSync(temporary, {name: 'foo', version: '1.0.0'});
@@ -147,29 +148,29 @@ test('sync', t => {
 
 	const packageJson = readPackageSync({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		version: '2.0.0',
 		license: 'MIT',
 	});
 });
 
-test('sync - create package.json if one does not exist', t => {
+test('sync - create package.json if one does not exist', () => {
 	const temporary = temporaryDirectory();
 
 	updatePackageSync(temporary, {name: 'foo', version: '1.0.0'});
 	const packageJson = readPackageSync({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		version: '1.0.0',
 	});
 });
 
-test('sync - merge dependencies', t => {
+test('sync - merge dependencies', () => {
 	const temporary = temporaryDirectory();
 
-	updatePackageSync(temporary, {
+	writePackageSync(temporary, {
 		name: 'foo',
 		dependencies: {
 			foo: '1.0.0',
@@ -189,7 +190,7 @@ test('sync - merge dependencies', t => {
 
 	const packageJson = readPackageSync({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, {
+	assert.deepStrictEqual(packageJson, {
 		name: 'foo',
 		dependencies: {
 			foo: '2.0.0',
@@ -202,117 +203,117 @@ test('sync - merge dependencies', t => {
 	});
 });
 
-test('sync - removes empty dependency properties by default', t => {
+test('sync - removes empty dependency properties by default', () => {
 	const temporary = temporaryDirectory();
 
 	updatePackageSync(temporary, emptyPropertyFixture);
 	const packageJson = readPackageSync({cwd: temporary, normalize: false});
 
-	t.true(packageJson.foo);
-	t.falsy(packageJson.dependencies);
-	t.falsy(packageJson.devDependencies);
-	t.falsy(packageJson.optionalDependencies);
-	t.falsy(packageJson.peerDependencies);
+	assert.ok(packageJson.foo);
+	assert.ok(!packageJson.dependencies);
+	assert.ok(!packageJson.devDependencies);
+	assert.ok(!packageJson.optionalDependencies);
+	assert.ok(!packageJson.peerDependencies);
 });
 
-test('sync - allow not removing empty dependency properties', t => {
+test('sync - allow not removing empty dependency properties', () => {
 	const temporary = temporaryDirectory();
 
 	updatePackageSync(temporary, emptyPropertyFixture, {normalize: false});
 	const packageJson = readPackageSync({cwd: temporary, normalize: false});
 
-	t.deepEqual(packageJson, emptyPropertyFixture);
+	assert.deepStrictEqual(packageJson, emptyPropertyFixture);
 });
 
-test('sync - detect tab indent', t => {
+test('sync - detect tab indent', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 
 	writePackageSync(temporary, {foo: true, bar: true}, {indent: '\t'});
 	updatePackageSync(temporary, {foo: false, foobar: true});
 
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n\t"foo": false,\n\t"bar": true,\n\t"foobar": true\n}\n',
 	);
 });
 
-test('sync - detect 2 spaces indent', t => {
+test('sync - detect 2 spaces indent', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 
 	writePackageSync(temporary, {foo: true, bar: true}, {indent: 2});
 	updatePackageSync(temporary, {foo: false, foobar: true});
 
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n  "foo": false,\n  "bar": true,\n  "foobar": true\n}\n',
 	);
 });
 
-test('sync - invalid package.json should throw', t => {
+test('sync - invalid package.json should throw', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	fs.writeFileSync(temporary, missingEndingBraceFixture);
 
-	t.throws(
+	assert.throws(
 		() => updatePackageSync(temporary, {version: '1.0.0'}),
 		{name: 'JSONError'},
 	);
 });
 
-test('async - empty package.json gets tab indentation by default', async t => {
+test('async - empty package.json gets tab indentation by default', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	fs.writeFileSync(temporary, '{}');
 	await updatePackage(temporary, {name: 'test', version: '1.0.0'});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n\t"name": "test",\n\t"version": "1.0.0"\n}',
 	);
 });
 
-test('sync - empty package.json gets tab indentation by default', t => {
+test('sync - empty package.json gets tab indentation by default', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	fs.writeFileSync(temporary, '{}');
 	updatePackageSync(temporary, {name: 'test', version: '1.0.0'});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n\t"name": "test",\n\t"version": "1.0.0"\n}',
 	);
 });
 
-test('async - can override default tab with 2-space indent', async t => {
+test('async - can override default tab with 2-space indent', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	fs.writeFileSync(temporary, '{}');
 	await updatePackage(temporary, {name: 'test', version: '1.0.0'}, {indent: 2});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n  "name": "test",\n  "version": "1.0.0"\n}',
 	);
 });
 
-test('sync - can override default tab with 2-space indent', t => {
+test('sync - can override default tab with 2-space indent', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	fs.writeFileSync(temporary, '{}');
 	updatePackageSync(temporary, {name: 'test', version: '1.0.0'}, {indent: 2});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n  "name": "test",\n  "version": "1.0.0"\n}',
 	);
 });
 
-test('async - detectIndent: false allows enforcing indent', async t => {
+test('async - detectIndent: false allows enforcing indent', async () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	await writePackage(temporary, {foo: true}, {indent: '\t'});
 	await updatePackage(temporary, {bar: true}, {detectIndent: false, indent: 2});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n  "foo": true,\n  "bar": true\n}\n',
 	);
 });
 
-test('sync - detectIndent: false allows enforcing indent', t => {
+test('sync - detectIndent: false allows enforcing indent', () => {
 	const temporary = path.join(temporaryDirectory(), 'package.json');
 	writePackageSync(temporary, {foo: true}, {indent: '\t'});
 	updatePackageSync(temporary, {bar: true}, {detectIndent: false, indent: 2});
-	t.is(
+	assert.equal(
 		fs.readFileSync(temporary, 'utf8'),
 		'{\n  "foo": true,\n  "bar": true\n}\n',
 	);

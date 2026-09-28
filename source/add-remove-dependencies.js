@@ -4,6 +4,8 @@ import {readPackage, readPackageSync} from 'read-pkg';
 import {updatePackage, updatePackageSync} from './update-package.js';
 import {sanitize, normalize, hasMultipleDependencyTypes} from './util.js';
 
+const toPackageData = dependencies => hasMultipleDependencyTypes(dependencies) ? {...dependencies} : {dependencies};
+
 export async function addPackageDependencies(filePath, dependencies, options) {
 	// The documented one argument form is `addPackageDependencies(dependencies)`, so the
 	// arguments are shifted the same way `removePackageDependencies` shifts them. Without
@@ -11,17 +13,13 @@ export async function addPackageDependencies(filePath, dependencies, options) {
 	// directory, replacing whatever was there.
 	({filePath, data: dependencies, options} = sanitize(filePath, dependencies, options, {sanitizeData: false}));
 
-	return hasMultipleDependencyTypes(dependencies)
-		? updatePackage(filePath, {...dependencies}, options)
-		: updatePackage(filePath, {dependencies}, options);
+	return updatePackage(filePath, toPackageData(dependencies), options);
 }
 
 export function addPackageDependenciesSync(filePath, dependencies, options) {
 	({filePath, data: dependencies, options} = sanitize(filePath, dependencies, options, {sanitizeData: false}));
 
-	return hasMultipleDependencyTypes(dependencies)
-		? updatePackageSync(filePath, {...dependencies}, options)
-		: updatePackageSync(filePath, {dependencies}, options);
+	return updatePackageSync(filePath, toPackageData(dependencies), options);
 }
 
 export async function removePackageDependencies(filePath, dependencies, options) {

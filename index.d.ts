@@ -227,3 +227,5 @@ removePackageDependenciesSync({devDependencies: ['bar']});
 */
 export function removePackageDependenciesSync(path: string, dependencies: DependenciesToRemove, options?: Options): void;
 export function removePackageDependenciesSync(dependencies: DependenciesToRemove, options?: Options): void;
+
+export {}; // eslint-disable-line unicorn/require-module-specifiers -- It stops the implicit export of the declarations without `export`.

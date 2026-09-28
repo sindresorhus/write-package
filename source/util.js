@@ -13,11 +13,11 @@ export const hasMultipleDependencyTypes = dependencies => Object.keys(dependenci
 export function normalize(packageJson) {
 	const result = {};
 
-	for (const key of Object.keys(packageJson)) {
+	for (const [key, value] of Object.entries(packageJson)) {
 		if (!dependencyKeys.has(key)) {
-			result[key] = packageJson[key];
-		} else if (Object.keys(packageJson[key]).length > 0) {
-			result[key] = sortKeys(packageJson[key]);
+			result[key] = value;
+		} else if (Object.keys(value).length > 0) {
+			result[key] = sortKeys(value);
 		}
 	}
 
@@ -40,7 +40,7 @@ export function sanitize(filePath, data, options, {sanitizeData = true} = {}) {
 
 	filePath = path.basename(filePath) === 'package.json' ? filePath : path.join(filePath, 'package.json');
 
-	if (options.normalize && sanitizeData) {
+	if (sanitizeData && options.normalize) {
 		data = normalize(data);
 	}
 
